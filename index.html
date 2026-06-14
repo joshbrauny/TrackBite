@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TrackBite">
+<title>TrackBite</title>
+<style>
+  :root {
+    --blue: #378ADD; --blue-light: #E6F1FB; --blue-dark: #0C447C;
+    --green: #1D9E75; --green-light: #E1F5EE; --green-dark: #085041;
+    --red: #E24B4A; --red-light: #FCEBEB;
+    --amber: #BA7517; --amber-light: #FAEEDA;
+    --bg: #f5f5f5; --surface: #ffffff; --border: rgba(0,0,0,0.1);
+    --text: #1a1a1a; --text2: #666; --text3: #999;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111; --surface: #1e1e1e; --border: rgba(255,255,255,0.1);
+      --text: #f0f0f0; --text2: #aaa; --text3: #666;
+      --blue-light: #0c2a44; --green-light: #042820; --red-light: #2a0f0f; --amber-light: #2a1a00;
+      --blue-dark: #85b7eb; --green-dark: #5DCAA5;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; }
+  .app { max-width: 430px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* NAV */
+  .bottom-nav { display: flex; background: var(--surface); border-top: 0.5px solid var(--border); position: sticky; bottom: 0; z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px 8px; cursor: pointer; color: var(--text3); font-size: 10px; border: none; background: none; }
+  .nav-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-item.active { color: var(--blue); }
+
+  /* PAGES */
+  .page { display: none; flex: 1; overflow-y: auto; padding: 16px 16px 80px; }
+  .page.active { display: block; }
+  .page-header { font-size: 22px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
+
+  /* CARDS */
+  .card { background: var(--surface); border-radius: var(--radius); border: 0.5px solid var(--border); padding: 14px 16px; margin-bottom: 12px; }
+  .card-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--text2); }
+
+  /* RING */
+  .ring-section { display: flex; gap: 16px; align-items: center; margin-bottom: 12px; }
+  .ring-wrap { position: relative; width: 110px; height: 110px; flex-shrink: 0; }
+  .ring-wrap svg { width: 110px; height: 110px; }
+  .ring-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+  .ring-num { font-size: 20px; font-weight: 700; color: var(--text); line-height: 1; }
+  .ring-lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .ring-info { flex: 1; }
+  .ring-info label { font-size: 11px; color: var(--text2); display: block; margin-bottom: 3px; }
+  .ring-info input[type=number] { width: 100%; padding: 8px 10px; border: 0.5px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-size: 15px; outline: none; }
+  .progress-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--text2); margin: 8px 0 3px; }
+  .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 6px; border-radius: 3px; transition: width 0.4s; }
+
+  /* MACROS */
+  .macro-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+  .macro-card { background: var(--bg); border-radius: var(--radius-sm); padding: 10px; text-align: center; }
+  .macro-num { font-size: 16px; font-weight: 600; color: var(--text); }
+  .macro-lbl { font-size: 10px; color: var(--text2); margin-top: 1px; }
+  .macro-bar { height: 3px; border-radius: 2px; background: var(--border); margin-top: 6px; overflow: hidden; }
+  .macro-bar-fill { height: 3px; border-radius: 2px; }
+
+  /* INPUTS / BUTTONS */
+  input, select, textarea { font-family: inherit; font-size: 15px; }
+  .input { width: 100%; padding: 10px 12px; border: 0.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; margin-bottom: 8px; }
+  .input:focus { border-color: var(--blue); }
+  .btn { padding: 10px 16px; border-radius: var(--radius-sm); border: none; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-ghost { background: var(--bg); color: var(--text2); border: 0.5px solid var(--border); }
+  .btn-full { width: 100%; margin-top: 4px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+
+  /* FOOD LOG */
+  .meal-section { margin-bottom: 4px; }
+  .meal-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 0 6px; }
+  .meal-name { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .meal-cal { font-size: 12px; color: var(--text2); }
+  .food-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-top: 0.5px solid var(--border); }
+  .food-left { flex: 1; min-width: 0; }
+  .food-name { font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .food-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .food-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .food-cal-num { font-size: 14px; font-weight: 600; color: var(--text); }
+  .del-btn { background: none; border: none; color: var(--text3); font-size: 18px; cursor: pointer; padding: 2px 4px; line-height: 1; }
+  .kosher-badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 10px; background: var(--blue-light); color: var(--blue-dark); margin-left: 5px; font-weight: 500; }
+  .empty { font-size: 13px; color: var(--text3); padding: 12px 0; }
+
+  /* SCANNER */
+  .scan-overlay { background: #000; border-radius: var(--radius); overflow: hidden; margin-bottom: 10px; position: relative; }
+  #scanner-video { width: 100%; display: block; max-height: 260px; object-fit: cover; }
+  .scan-line { position: absolute; left: 10%; right: 10%; height: 2px; background: var(--blue); top: 50%; animation: scanline 2s ease-in-out infinite; }
+  @keyframes scanline { 0%,100% { top: 25%; } 50% { top: 75%; } }
+  .scan-corners { position: absolute; inset: 16px; pointer-events: none; }
+  .scan-corners::before, .scan-corners::after { content: ''; position: absolute; width: 24px; height: 24px; border-color: #fff; border-style: solid; }
+  .scan-corners::before { top: 0; left: 0; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+  .scan-corners::after { bottom: 0; right: 0; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+  .result-card { background: var(--green-light); border: 0.5px solid var(--green); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px; }
+  .result-name { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .result-meta { font-size: 12px; color: var(--text2); margin-bottom: 8px; }
+  .result-macros { display: flex; gap: 12px; font-size: 13px; color: var(--text); }
+  .not-kosher { background: var(--red-light); border-color: var(--red); }
+  .unknown-kosher { background: var(--amber-light); border-color: var(--amber); }
+
+  /* WEEK CHART */
+  .week-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 0.5px solid var(--border); }
+  .week-lbl { font-size: 12px; color: var(--text2); width: 32px; flex-shrink: 0; }
+  .week-bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .week-bar-inner { height: 8px; border-radius: 4px; }
+  .week-cal { font-size: 11px; color: var(--text2); width: 46px; text-align: right; flex-shrink: 0; }
+  .stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+  .stat-card { background: var(--bg); border-radius: var(--radius-sm); padding: 10px; text-align: center; }
+  .stat-num { font-size: 20px; font-weight: 700; color: var(--text); }
+  .stat-lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+
+  /* WEIGHT */
+  .wt-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-top: 0.5px solid var(--border); }
+  .wt-date { font-size: 13px; color: var(--text2); }
+  .wt-val { font-size: 14px; font-weight: 600; color: var(--text); }
+
+  /* WEEK PLAN */
+  .week-plan-day { background: var(--surface); border-radius: var(--radius); border: 0.5px solid var(--border); margin-bottom: 10px; overflow: hidden; }
+  .week-plan-day-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; cursor: pointer; }
+  .week-plan-day-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .week-plan-day-cal { font-size: 12px; color: var(--text2); }
+  .week-plan-day-body { display: none; border-top: 0.5px solid var(--border); }
+  .week-plan-day-body.open { display: block; }
+  .week-plan-meal { padding: 10px 16px; border-bottom: 0.5px solid var(--border); }
+  .week-plan-meal:last-child { border-bottom: none; }
+  .week-plan-meal-type { font-size: 10px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+  .week-plan-meal-name { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+  .week-plan-meal-macros { font-size: 11px; color: var(--text2); }
+  .grocery-section { margin-bottom: 14px; }
+  .grocery-category { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 0.5px solid var(--border); }
+  .grocery-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+  .grocery-item:last-child { border-bottom: none; }
+  .grocery-check { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--border); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .grocery-check.checked { background: var(--green); border-color: var(--green); }
+  .grocery-ing { flex: 1; color: var(--text); }
+  .grocery-qty { color: var(--text2); font-size: 12px; }
+  .grocery-ing.checked-text { text-decoration: line-through; color: var(--text3); }
+
+  /* MEAL SUGGESTER */
+  .suggest-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filter-chip { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border); background: var(--bg); color: var(--text2); }
+  .filter-chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .meal-suggest-card { background: var(--surface); border-radius: var(--radius); border: 0.5px solid var(--border); margin-bottom: 12px; overflow: hidden; }
+  .meal-suggest-header { padding: 14px 16px 10px; }
+  .meal-suggest-name { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .meal-suggest-desc { font-size: 12px; color: var(--text2); margin-bottom: 10px; }
+  .meal-suggest-macros { display: flex; gap: 14px; font-size: 12px; }
+  .msm-item { display: flex; flex-direction: column; align-items: center; }
+  .msm-num { font-size: 15px; font-weight: 700; color: var(--text); }
+  .msm-lbl { font-size: 10px; color: var(--text2); }
+  .meal-suggest-body { border-top: 0.5px solid var(--border); padding: 12px 16px; display: none; }
+  .meal-suggest-body.open { display: block; }
+  .recipe-section-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px; margin: 12px 0 6px; }
+  .recipe-section-title:first-child { margin-top: 0; }
+  .ingredient-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+  .ingredient-item:last-child { border-bottom: none; }
+  .ing-name { color: var(--text); }
+  .ing-qty { color: var(--text2); font-weight: 500; }
+  .step-item { display: flex; gap: 10px; padding: 6px 0; font-size: 13px; color: var(--text); line-height: 1.5; }
+  .step-num { width: 20px; height: 20px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .suggest-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .suggest-toggle { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-top: 0.5px solid var(--border); cursor: pointer; }
+  .suggest-toggle-lbl { font-size: 12px; color: var(--blue); font-weight: 500; }
+  .suggest-toggle-arrow { font-size: 12px; color: var(--text3); transition: transform 0.2s; }
+  .suggest-toggle-arrow.open { transform: rotate(180deg); }
+  .budget-bar-wrap { margin-bottom: 12px; }
+  .budget-bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+
+  /* SPINNER */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* TABS */
+  .tab-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab { padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border); background: var(--bg); color: var(--text2); }
+  .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px; z-index: 999; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+
+  /* CALC */
+  .calc-result { background: var(--green-light); border-radius: var(--radius-sm); padding: 14px; margin-top: 10px; }
+  .calc-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 10px; }
+  .calc-item { text-align: center; }
+  .calc-num { font-size: 18px; font-weight: 700; color: var(--text); }
+  .calc-lbl { font-size: 10px; color: var(--text2); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TODAY PAGE -->
+  <div class="page active" id="page-today">
+    <div class="page-header">Today</div>
+
+    <div class="card">
+      <div class="ring-section">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 110 110" fill="none">
+            <circle cx="55" cy="55" r="46" stroke="var(--border)" stroke-width="9"/>
+            <circle id="ringCircle" cx="55" cy="55" r="46" stroke="#378ADD" stroke-width="9"
+              stroke-linecap="round" stroke-dasharray="289.0" stroke-dashoffset="289.0"
+              transform="rotate(-90 55 55)" style="transition:stroke-dashoffset 0.5s"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-num" id="calsIn">0</div>
+            <div class="ring-lbl">of <span id="goalDisp">2000</span></div>
+            <div class="ring-lbl">kcal</div>
+          </div>
+        </div>
+        <div class="ring-info">
+          <label>Daily goal (kcal)</label>
+          <input type="number" id="goalInput" value="2000" oninput="updateGoal()">
+          <div class="progress-row"><span>Remaining</span><span id="remaining">2000</span></div>
+          <div class="bar"><div class="bar-fill" id="goalBar" style="width:0%;background:#378ADD"></div></div>
+          <div class="progress-row" style="margin-top:6px"><span>Watch burned</span><span id="burnedDisp">0 kcal</span></div>
+        </div>
+      </div>
+
+      <div class="macro-row">
+        <div class="macro-card">
+          <div class="macro-num"><span id="pVal">0</span><span style="font-size:11px;font-weight:400;color:var(--text2)">/<span id="pGoal">150</span>g</span></div>
+          <div class="macro-lbl">Protein</div>
+          <div class="macro-bar"><div class="macro-bar-fill" id="pBar" style="width:0%;background:#1D9E75"></div></div>
+        </div>
+        <div class="macro-card">
+          <div class="macro-num"><span id="cVal">0</span><span style="font-size:11px;font-weight:400;color:var(--text2)">/<span id="cGoal">200</span>g</span></div>
+          <div class="macro-lbl">Carbs</div>
+          <div class="macro-bar"><div class="macro-bar-fill" id="cBar" style="width:0%;background:#378ADD"></div></div>
+        </div>
+        <div class="macro-card">
+          <div class="macro-num"><span id="fVal">0</span><span style="font-size:11px;font-weight:400;color:var(--text2)">/<span id="fGoal">65</span>g</span></div>
+          <div class="macro-lbl">Fat</div>
+          <div class="macro-bar"><div class="macro-bar-fill" id="fBar" style="width:0%;background:#BA7517"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="mealLog"></div>
+  </div>
+
+  <!-- SCAN PAGE -->
+  <div class="page" id="page-scan">
+    <div class="page-header">Add food</div>
+
+    <div class="tab-row">
+      <button class="tab active" onclick="setAddTab('barcode')">Barcode</button>
+      <button class="tab" onclick="setAddTab('search')">Search</button>
+      <button class="tab" onclick="setAddTab('manual')">Manual</button>
+      <button class="tab" onclick="setAddTab('ai')">AI parse</button>
+    </div>
+
+    <!-- BARCODE TAB -->
+    <div id="addTab-barcode">
+      <div class="card">
+        <div id="scanBox">
+          <button class="btn btn-blue btn-full" onclick="startScan()">Start camera scan</button>
+        </div>
+        <div style="margin-top:10px">
+          <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">Or type barcode number</label>
+          <div style="display:flex;gap:8px">
+            <input class="input" id="barcodeManual" placeholder="e.g. 074175001149" style="margin-bottom:0;flex:1" type="number">
+            <button class="btn btn-blue" onclick="lookupBarcode(document.getElementById('barcodeManual').value)">Look up</button>
+          </div>
+        </div>
+      </div>
+      <div id="scanResult" style="display:none"></div>
+    </div>
+
+    <!-- SEARCH TAB -->
+    <div id="addTab-search" style="display:none">
+      <div class="card">
+        <input class="input" id="searchQ" placeholder="Search food (e.g. Greek yogurt)...">
+        <div style="display:flex;gap:8px">
+          <input class="input" id="searchGrams" placeholder="Amount (g)" type="number" style="flex:1;margin-bottom:0">
+          <button class="btn btn-blue" onclick="searchFood()">Search</button>
+        </div>
+        <div id="searchResult" style="margin-top:10px;display:none"></div>
+      </div>
+    </div>
+
+    <!-- MANUAL TAB -->
+    <div id="addTab-manual" style="display:none">
+      <div class="card">
+        <input class="input" id="mName" placeholder="Food name">
+        <select class="input" id="mMeal">
+          <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option>
+        </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input class="input" id="mCal" placeholder="Calories" type="number" style="margin-bottom:0">
+          <input class="input" id="mProt" placeholder="Protein (g)" type="number" style="margin-bottom:0">
+          <input class="input" id="mCarb" placeholder="Carbs (g)" type="number" style="margin-bottom:0">
+          <input class="input" id="mFat" placeholder="Fat (g)" type="number" style="margin-bottom:0">
+        </div>
+        <button class="btn btn-green btn-full" style="margin-top:10px" onclick="addManual()">Add to log</button>
+      </div>
+    </div>
+
+    <!-- AI TAB -->
+    <div id="addTab-ai" style="display:none">
+      <div class="card">
+        <label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">Describe your meal in plain English</label>
+        <textarea class="input" id="aiText" rows="3" placeholder="e.g. 2 scrambled eggs with challah toast and orange juice" style="resize:none"></textarea>
+        <select class="input" id="aiMeal">
+          <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option>
+        </select>
+        <button class="btn btn-blue btn-full" onclick="parseAI()">Parse with AI</button>
+        <div id="aiResult" style="display:none;margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY PAGE -->
+  <div class="page" id="page-history">
+    <div class="page-header">This week</div>
+    <div class="card">
+      <div class="stat-row" id="weekStats"></div>
+      <div id="weekBars"></div>
+    </div>
+    <div class="card">
+      <div class="card-row"><span class="card-title">Macro averages</span></div>
+      <div class="macro-row" id="weekMacros"></div>
+    </div>
+  </div>
+
+  <!-- WEIGHT PAGE -->
+  <div class="page" id="page-weight">
+    <div class="page-header">Weight</div>
+    <div class="card">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <input class="input" id="wVal" placeholder="Weight (lbs)" type="number" step="0.1" style="margin-bottom:0">
+        <input class="input" id="wDate" type="date" style="margin-bottom:0">
+      </div>
+      <button class="btn btn-green btn-full" onclick="logWeight()">Log weight</button>
+    </div>
+    <div class="card">
+      <div class="stat-row" id="wtStats"></div>
+      <canvas id="wtChart" style="width:100%;max-height:180px"></canvas>
+    </div>
+    <div class="card" id="wtLogCard">
+      <div class="card-row"><span class="card-title">History</span></div>
+      <div id="wtLog"></div>
+    </div>
+  </div>
+
+  <!-- MEAL SUGGESTER PAGE -->
+  <div class="page" id="page-suggest">
+    <div class="page-header">Meal suggester</div>
+
+    <div class="card">
+      <div class="card-row"><span class="card-title">Remaining budget</span></div>
+      <div class="budget-bar-wrap" id="sg-budget-bar">
+        <div class="budget-bar-label"><span>Calories</span><span id="sg-cal-rem">— kcal left</span></div>
+        <div class="bar"><div class="bar-fill" id="sg-cal-bar" style="width:0%;background:#378ADD"></div></div>
+      </div>
+      <div id="sg-macro-rem" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
+        <div style="text-align:center"><div style="font-size:13px;font-weight:600;color:#1D9E75" id="sg-p-rem">—g</div><div style="font-size:10px;color:var(--text2)">protein left</div></div>
+        <div style="text-align:center"><div style="font-size:13px;font-weight:600;color:#378ADD" id="sg-c-rem">—g</div><div style="font-size:10px;color:var(--text2)">carbs left</div></div>
+        <div style="text-align:center"><div style="font-size:13px;font-weight:600;color:#BA7517" id="sg-f-rem">—g</div><div style="font-size:10px;color:var(--text2)">fat left</div></div>
+      </div>
+
+      <div style="display:flex;gap:0;margin-bottom:14px;border:0.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden">
+        <button id="mode-single" onclick="setMode('single')" style="flex:1;padding:9px;font-size:12px;font-weight:500;border:none;cursor:pointer;background:var(--blue);color:#fff">Single meal</button>
+        <button id="mode-fullday" onclick="setMode('fullday')" style="flex:1;padding:9px;font-size:12px;font-weight:500;border:none;border-left:0.5px solid var(--border);border-right:0.5px solid var(--border);cursor:pointer;background:var(--bg);color:var(--text2)">Full day</button>
+        <button id="mode-week" onclick="setMode('week')" style="flex:1;padding:9px;font-size:12px;font-weight:500;border:none;cursor:pointer;background:var(--bg);color:var(--text2)">Plan week</button>
+      </div>
+
+      <div id="sg-week-controls" style="display:none">
+        <div style="background:var(--blue-light);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;font-size:12px;color:var(--blue-dark)">
+          Generates a full 7-day kosher meal plan with breakfast, lunch, dinner, and snacks — plus a complete grocery list for meal prep.
+        </div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:5px">Starting day</label>
+          <select class="input" id="sg-week-start" style="margin-bottom:0">
+            <option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option>
+            <option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option>
+          </select>
+        </div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:5px">Meal prep style</label>
+          <div class="suggest-filters">
+            <button class="filter-chip active" id="prep-variety" onclick="togglePrepChip(this,'variety')">Variety (different each day)</button>
+            <button class="filter-chip" id="prep-batch" onclick="togglePrepChip(this,'batch')">Batch cook (repeat meals)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sg-single-controls">
+        <div style="margin-bottom:10px">
+          <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:4px">Which meal are you planning?</label>
+          <select class="input" id="sg-meal" style="margin-bottom:0">
+            <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="sg-fullday-controls" style="display:none">
+        <div style="background:var(--green-light);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;font-size:12px;color:var(--green-dark)">
+          Generates breakfast, lunch, dinner, and snacks if your budget allows — tailored to your remaining calories and macros.
+        </div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:5px">Meals already logged today</label>
+          <div id="sg-already-logged" style="font-size:12px;color:var(--text2)"></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:10px">
+        <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:5px">Dietary preference</label>
+        <div class="suggest-filters">
+          <button class="filter-chip active" onclick="toggleChip(this,'dairy')">Dairy</button>
+          <button class="filter-chip active" onclick="toggleChip(this,'meat')">Meat</button>
+          <button class="filter-chip" onclick="toggleChip(this,'pareve')">Pareve only</button>
+          <button class="filter-chip" onclick="toggleChip(this,'vegetarian')">Vegetarian</button>
+          <button class="filter-chip" onclick="toggleChip(this,'quick')">Quick (under 20 min)</button>
+          <button class="filter-chip" onclick="toggleChip(this,'highprotein')">High protein</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:10px" id="sg-past-chips"></div>
+
+      <div style="margin-bottom:10px">
+        <label style="font-size:11px;color:var(--text2);display:block;margin-bottom:4px">Add more ingredients (optional)</label>
+        <input class="input" id="sg-ingredients" placeholder="e.g. chicken, quinoa, eggs..." style="margin-bottom:4px" oninput="syncIngredientInput()">
+        <div id="sg-ing-preview" style="font-size:11px;color:var(--green);min-height:16px"></div>
+      </div>
+
+      <button class="btn btn-blue btn-full" onclick="getSuggestions()">Refresh suggestions</button>
+    </div>
+
+    <div id="sg-results"></div>
+  </div>
+
+  <!-- SETTINGS PAGE -->
+  <div class="page" id="page-settings">
+    <div class="page-header">Settings</div>
+
+    <div class="card">
+      <div class="card-row"><span class="card-title">Apple Watch — calories burned today</span></div>
+      <div style="display:flex;gap:8px">
+        <input class="input" id="burnInput" type="number" placeholder="e.g. 420" style="margin-bottom:0;flex:1">
+        <button class="btn btn-green" onclick="applyBurn()">Apply</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-row"><span class="card-title">Macro calculator</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label style="font-size:11px;color:var(--text2)">Age</label><input class="input" id="cAge" type="number" value="30" style="margin-top:3px"></div>
+        <div><label style="font-size:11px;color:var(--text2)">Sex</label><select class="input" id="cSex" style="margin-top:3px"><option value="m">Male</option><option value="f">Female</option></select></div>
+        <div><label style="font-size:11px;color:var(--text2)">Weight (lbs)</label><input class="input" id="cWt" type="number" value="185" style="margin-top:3px"></div>
+        <div><label style="font-size:11px;color:var(--text2)">Height (in)</label><input class="input" id="cHt" type="number" value="70" style="margin-top:3px"></div>
+      </div>
+      <select class="input" id="cAct">
+        <option value="1.2">Sedentary (desk job)</option>
+        <option value="1.375">Lightly active (1-3x/week)</option>
+        <option value="1.55" selected>Moderately active (3-5x/week)</option>
+        <option value="1.725">Very active (6-7x/week)</option>
+        <option value="1.9">Extra active</option>
+      </select>
+      <select class="input" id="cGoalSel">
+        <option value="-500">Lose weight (-500 kcal/day)</option>
+        <option value="-250">Lose slowly (-250 kcal/day)</option>
+        <option value="0">Maintain</option>
+        <option value="250">Gain slowly (+250 kcal/day)</option>
+      </select>
+      <select class="input" id="cProt">
+        <option value="0.7">Standard protein (0.7g/lb)</option>
+        <option value="1.0" selected>High protein (1g/lb)</option>
+        <option value="1.2">Very high (1.2g/lb)</option>
+      </select>
+      <button class="btn btn-blue btn-full" onclick="calcMacros()">Calculate & apply</button>
+      <div id="calcOut" style="display:none;margin-top:10px" class="calc-result">
+        <div class="calc-grid">
+          <div class="calc-item"><div class="calc-num" id="oKcal">—</div><div class="calc-lbl">kcal</div></div>
+          <div class="calc-item"><div class="calc-num" id="oProt" style="color:#1D9E75">—</div><div class="calc-lbl">protein g</div></div>
+          <div class="calc-item"><div class="calc-num" id="oCarb" style="color:#378ADD">—</div><div class="calc-lbl">carbs g</div></div>
+          <div class="calc-item"><div class="calc-num" id="oFat" style="color:#BA7517">—</div><div class="calc-lbl">fat g</div></div>
+        </div>
+        <div id="calcNote" style="font-size:11px;color:var(--text2)"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-row"><span class="card-title">Data</span></div>
+      <button class="btn btn-ghost btn-full" onclick="clearToday()">Clear today's log</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="goPage('today')" id="nav-today">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      Today
+    </button>
+    <button class="nav-item" onclick="goPage('scan')" id="nav-scan">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+      Add food
+    </button>
+    <button class="nav-item" onclick="goPage('history')" id="nav-history">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      History
+    </button>
+    <button class="nav-item" onclick="goPage('weight')" id="nav-weight">
+      <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" opacity="0"/><circle cx="12" cy="12" r="4"/><path d="M12 8v4l3 3"/></svg>
+      Weight
+    </button>
+    <button class="nav-item" onclick="goPage('suggest')" id="nav-suggest">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M8 12h8M12 8v8"/></svg>
+      Suggest
+    </button>
+    <button class="nav-item" onclick="goPage('settings')" id="nav-settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Settings
+    </button>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ZXing barcode library -->
+<script src="https://unpkg.com/@zxing/library@0.19.1/umd/index.min.js"></script>
+
+<script>
+const MEALS = ['Breakfast','Lunch','Dinner','Snack'];
+const TODAY = new Date().toISOString().slice(0,10);
+
+// ── STORAGE ──────────────────────────────────────────────────────────────────
+function ls(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } }
+function ss(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+let settings = ls('kt_settings', { goal: 2000, burned: 0, macroGoals: { p: 150, c: 200, f: 65 } });
+let todayLog = ls('kt_' + TODAY, { Breakfast:[], Lunch:[], Dinner:[], Snack:[] });
+let weightLog = ls('kt_weight', []);
+
+document.getElementById('goalInput').value = settings.goal;
+if (settings.burned) document.getElementById('burnInput').value = settings.burned;
+document.getElementById('wDate').value = TODAY;
+
+function persist() { ss('kt_' + TODAY, todayLog); ss('kt_settings', settings); }
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function goPage(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.id === 'page-' + p));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.id === 'nav-' + p));
+  if (p === 'history') renderHistory();
+  if (p === 'weight') renderWeight();
+  if (p === 'suggest') renderSuggestBudget();
+  if (p === 'scan') stopScan();
+}
+
+// ── RENDER TODAY ──────────────────────────────────────────────────────────────
+function totals() {
+  let cal=0,p=0,c=0,f=0;
+  MEALS.forEach(m => (todayLog[m]||[]).forEach(i => { cal+=i.cal; p+=i.protein; c+=i.carbs; f+=i.fat; }));
+  return {cal,p,c,f};
+}
+
+function render() {
+  const t = totals();
+  const eff = settings.goal + (settings.burned||0);
+  const pct = Math.min(t.cal / eff, 1);
+  const mg = settings.macroGoals;
+
+  document.getElementById('calsIn').textContent = Math.round(t.cal);
+  document.getElementById('goalDisp').textContent = Math.round(eff);
+  document.getElementById('remaining').textContent = Math.max(0, Math.round(eff - t.cal)) + ' kcal';
+  document.getElementById('burnedDisp').textContent = (settings.burned||0) + ' kcal';
+
+  const ring = document.getElementById('ringCircle');
+  ring.style.strokeDashoffset = (289 * (1 - pct)).toFixed(1);
+  ring.style.stroke = pct > 0.95 ? '#E24B4A' : '#378ADD';
+  document.getElementById('goalBar').style.width = Math.round(pct * 100) + '%';
+  document.getElementById('goalBar').style.background = pct > 0.95 ? '#E24B4A' : '#378ADD';
+
+  document.getElementById('pVal').textContent = Math.round(t.p);
+  document.getElementById('cVal').textContent = Math.round(t.c);
+  document.getElementById('fVal').textContent = Math.round(t.f);
+  document.getElementById('pGoal').textContent = mg.p;
+  document.getElementById('cGoal').textContent = mg.c;
+  document.getElementById('fGoal').textContent = mg.f;
+  document.getElementById('pBar').style.width = Math.min(100, Math.round(t.p/mg.p*100)) + '%';
+  document.getElementById('cBar').style.width = Math.min(100, Math.round(t.c/mg.c*100)) + '%';
+  document.getElementById('fBar').style.width = Math.min(100, Math.round(t.f/mg.f*100)) + '%';
+
+  const ml = document.getElementById('mealLog');
+  ml.innerHTML = '';
+  MEALS.forEach(meal => {
+    const items = todayLog[meal] || [];
+    const mCal = items.reduce((s,i) => s + i.cal, 0);
+    const sec = document.createElement('div');
+    sec.className = 'card meal-section';
+    sec.innerHTML = `<div class="meal-header">
+      <span class="meal-name">${meal}</span>
+      <span class="meal-cal">${Math.round(mCal)} kcal</span>
+    </div>`
+    + (items.length === 0 ? '<div class="empty">Nothing logged</div>' : '')
+    + items.map((item, idx) => `
+      <div class="food-item">
+        <div class="food-left">
+          <div class="food-name">${item.name}${item.kosher ? `<span class="kosher-badge">${item.kosher}</span>` : ''}</div>
+          <div class="food-meta">P ${Math.round(item.protein)}g · C ${Math.round(item.carbs)}g · F ${Math.round(item.fat)}g</div>
+        </div>
+        <div class="food-right">
+          <span class="food-cal-num">${Math.round(item.cal)}</span>
+          <button class="del-btn" onclick="delItem('${meal}',${idx})">×</button>
+        </div>
+      </div>`).join('');
+    ml.appendChild(sec);
+  });
+}
+
+function delItem(meal, idx) { todayLog[meal].splice(idx,1); persist(); render(); }
+function addItem(meal, item) { if(!todayLog[meal]) todayLog[meal]=[]; todayLog[meal].push(item); persist(); render(); }
+
+function updateGoal() { settings.goal = parseInt(document.getElementById('goalInput').value)||2000; persist(); render(); }
+function applyBurn() { settings.burned = parseInt(document.getElementById('burnInput').value)||0; persist(); render(); toast('Calories updated'); }
+
+// ── BARCODE SCANNING ──────────────────────────────────────────────────────────
+let codeReader = null;
+let scanning = false;
+
+function startScan() {
+  const box = document.getElementById('scanBox');
+  box.innerHTML = `<div class="scan-overlay">
+    <video id="scanner-video" autoplay playsinline muted></video>
+    <div class="scan-line"></div>
+    <div class="scan-corners"></div>
+  </div>
+  <button class="btn btn-ghost btn-full" onclick="stopScan()">Stop camera</button>`;
+
+  if (typeof ZXing === 'undefined') { box.innerHTML = '<p style="color:var(--text2);font-size:13px">ZXing library not loaded. Use manual barcode entry below.</p>'; return; }
+
+  codeReader = new ZXing.BrowserMultiFormatReader();
+  codeReader.decodeFromVideoDevice(null, 'scanner-video', (result, err) => {
+    if (result) {
+      const code = result.getText();
+      stopScan();
+      lookupBarcode(code);
+    }
+  });
+  scanning = true;
+}
+
+function stopScan() {
+  if (codeReader) { try { codeReader.reset(); } catch {} codeReader = null; }
+  scanning = false;
+  document.getElementById('scanBox').innerHTML = `<button class="btn btn-blue btn-full" onclick="startScan()">Start camera scan</button>`;
+}
+
+async function lookupBarcode(code) {
+  if (!code) return;
+  const res = document.getElementById('scanResult');
+  res.style.display = 'block';
+  res.innerHTML = `<div class="card"><span class="spinner"></span>Looking up barcode ${code}…</div>`;
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/api/v0/product/${code}.json`);
+    const data = await r.json();
+    if (data.status !== 1) { res.innerHTML = `<div class="card">Product not found. Try manual entry.</div>`; return; }
+    const p = data.product;
+    const n = p.nutriments || {};
+    const per100 = n['energy-kcal_100g'] || (n['energy_100g'] ? n['energy_100g']/4.184 : 0);
+    const serving = p.serving_size ? parseServingG(p.serving_size) : 100;
+    const factor = serving / 100;
+    const labels = (p.labels_tags || []).join(' ').toLowerCase();
+    const ingredients = (p.ingredients_text || '').toLowerCase();
+    const isKosher = labels.includes('kosher') || labels.includes('כשר');
+    const hasNonKosher = ingredients.includes('pork') || ingredients.includes('shellfish') || ingredients.includes('shrimp');
+    let kosherStatus = 'unknown';
+    let kosherLabel = '';
+    if (isKosher) { kosherStatus = 'kosher'; kosherLabel = p.labels_tags.find(l => l.includes('kosher'))?.replace('en:','').replace('-',' ') || 'Kosher'; }
+    else if (hasNonKosher) { kosherStatus = 'not-kosher'; }
+
+    const item = {
+      name: p.product_name || p.abbreviated_product_name || 'Unknown product',
+      cal: Math.round((per100 * factor) || 0),
+      protein: Math.round((n.proteins_100g || 0) * factor * 10) / 10,
+      carbs: Math.round((n.carbohydrates_100g || 0) * factor * 10) / 10,
+      fat: Math.round((n.fat_100g || 0) * factor * 10) / 10,
+      kosher: kosherLabel
+    };
+
+    const cardClass = kosherStatus === 'kosher' ? '' : kosherStatus === 'not-kosher' ? ' not-kosher' : ' unknown-kosher';
+    const kosherMsg = kosherStatus === 'kosher'
+      ? `<div style="font-size:12px;color:var(--green);margin-bottom:6px">✓ Kosher certified</div>`
+      : kosherStatus === 'not-kosher'
+      ? `<div style="font-size:12px;color:var(--red);margin-bottom:6px">✗ Contains non-kosher ingredients</div>`
+      : `<div style="font-size:12px;color:var(--amber);margin-bottom:6px">⚠ Kosher status unknown</div>`;
+
+    res.innerHTML = `<div class="result-card${cardClass}">
+      <div class="result-name">${item.name}</div>
+      ${kosherMsg}
+      <div class="result-meta">Per serving (${Math.round(serving)}g): ${item.cal} kcal</div>
+      <div class="result-macros">
+        <span style="color:#1D9E75">P ${item.protein}g</span>
+        <span style="color:#378ADD">C ${item.carbs}g</span>
+        <span style="color:#BA7517">F ${item.fat}g</span>
+      </div>
+      <div style="margin-top:10px">
+        <select id="scanMeal" style="width:100%;padding:8px;border:0.5px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:14px;margin-bottom:8px">
+          ${MEALS.map(m=>`<option>${m}</option>`).join('')}
+        </select>
+        <div style="display:flex;gap:8px">
+          <input type="number" id="scanServings" value="1" step="0.5" min="0.5" style="width:80px;padding:8px;border:0.5px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:14px" placeholder="Qty">
+          <button class="btn btn-green" style="flex:1" onclick="addScannedItem()">Add to log</button>
+        </div>
+      </div>
+    </div>`;
+    res._item = item;
+  } catch(e) {
+    res.innerHTML = `<div class="card" style="color:var(--text2);font-size:13px">Could not reach Open Food Facts. Check your internet connection.</div>`;
+  }
+}
+
+function parseServingG(s) {
+  const m = s.match(/([\d.]+)\s*(g|ml|oz|lb)/i);
+  if (!m) return 100;
+  const v = parseFloat(m[1]);
+  const u = m[2].toLowerCase();
+  if (u === 'oz') return v * 28.35;
+  if (u === 'lb') return v * 453.6;
+  return v;
+}
+
+function addScannedItem() {
+  const res = document.getElementById('scanResult');
+  const item = res._item;
+  if (!item) return;
+  const qty = parseFloat(document.getElementById('scanServings').value) || 1;
+  const meal = document.getElementById('scanMeal').value;
+  addItem(meal, { ...item, cal: Math.round(item.cal * qty), protein: Math.round(item.protein * qty * 10)/10, carbs: Math.round(item.carbs * qty * 10)/10, fat: Math.round(item.fat * qty * 10)/10 });
+  res.style.display = 'none';
+  document.getElementById('barcodeManual').value = '';
+  toast('Added to ' + meal);
+  goPage('today');
+}
+
+// ── AI SEARCH ─────────────────────────────────────────────────────────────────
+async function searchFood() {
+  const q = document.getElementById('searchQ').value.trim();
+  const grams = document.getElementById('searchGrams').value;
+  if (!q) return;
+  const res = document.getElementById('searchResult');
+  res.style.display = 'block';
+  res.innerHTML = `<span class="spinner"></span>Looking up nutrition…`;
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:500,
+        system: 'Nutrition expert. Return ONLY valid JSON, no markdown: {"name":"...","cal":number,"protein":number,"carbs":number,"fat":number,"description":"brief","isKosher":true/false/null}',
+        messages:[{role:'user',content: grams ? `Nutrition for ${grams}g of ${q}` : `Standard serving nutrition for ${q}`}]})
+    });
+    const data = await resp.json();
+    const parsed = JSON.parse(data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim());
+    res.innerHTML = buildResultCard(parsed, 'searchMeal2', 'addSearchItem');
+    res._item = parsed;
+  } catch(e) { res.innerHTML = `<div style="color:var(--text2);font-size:13px">Could not find that food.</div>`; }
+}
+
+async function parseAI() {
+  const text = document.getElementById('aiText').value.trim();
+  if (!text) return;
+  const res = document.getElementById('aiResult');
+  res.style.display = 'block';
+  res.innerHTML = `<span class="spinner"></span>Analyzing…`;
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:500,
+        system: 'Nutrition expert. Return ONLY valid JSON, no markdown: {"name":"...","cal":number,"protein":number,"carbs":number,"fat":number,"description":"brief","isKosher":true/false/null}. Be aware of kosher dietary laws — flag if meal contains non-kosher combinations (meat+dairy) or forbidden ingredients.',
+        messages:[{role:'user',content:`Parse nutrition for: "${text}"`}]})
+    });
+    const data = await resp.json();
+    const parsed = JSON.parse(data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim());
+    res.innerHTML = buildResultCard(parsed, 'aiMealResult', 'addAIItem');
+    res._item = parsed;
+  } catch(e) { res.innerHTML = `<div style="color:var(--text2);font-size:13px">Could not parse — try being more specific.</div>`; }
+}
+
+function buildResultCard(item, mealId, addFn) {
+  const kosherMsg = item.isKosher === true
+    ? `<div style="font-size:12px;color:var(--green);margin-bottom:5px">✓ Appears kosher</div>`
+    : item.isKosher === false
+    ? `<div style="font-size:12px;color:var(--red);margin-bottom:5px">✗ May not be kosher</div>`
+    : '';
+  return `<div class="result-card">
+    <div class="result-name">${item.name}</div>
+    ${kosherMsg}
+    <div class="result-meta">${item.description||''} · ${Math.round(item.cal)} kcal</div>
+    <div class="result-macros">
+      <span style="color:#1D9E75">P ${Math.round(item.protein)}g</span>
+      <span style="color:#378ADD">C ${Math.round(item.carbs)}g</span>
+      <span style="color:#BA7517">F ${Math.round(item.fat)}g</span>
+    </div>
+    <select id="${mealId}" style="width:100%;padding:8px;border:0.5px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:14px;margin-top:10px;margin-bottom:8px">
+      ${MEALS.map(m=>`<option>${m}</option>`).join('')}
+    </select>
+    <button class="btn btn-green btn-full" onclick="${addFn}()">Add to log</button>
+  </div>`;
+}
+
+function addSearchItem() {
+  const res = document.getElementById('searchResult');
+  const item = res._item; if (!item) return;
+  const meal = document.getElementById('searchMeal2').value;
+  addItem(meal, { name: item.name, cal: Math.round(item.cal), protein: Math.round(item.protein*10)/10, carbs: Math.round(item.carbs*10)/10, fat: Math.round(item.fat*10)/10, kosher: item.isKosher ? 'Kosher' : '' });
+  res.style.display = 'none';
+  document.getElementById('searchQ').value = '';
+  document.getElementById('searchGrams').value = '';
+  toast('Added to ' + meal); goPage('today');
+}
+
+function addAIItem() {
+  const res = document.getElementById('aiResult');
+  const item = res._item; if (!item) return;
+  const meal = document.getElementById('aiMealResult').value;
+  addItem(meal, { name: item.name, cal: Math.round(item.cal), protein: Math.round(item.protein*10)/10, carbs: Math.round(item.carbs*10)/10, fat: Math.round(item.fat*10)/10, kosher: item.isKosher ? 'Kosher' : '' });
+  res.style.display = 'none';
+  document.getElementById('aiText').value = '';
+  toast('Added to ' + meal); goPage('today');
+}
+
+function addManual() {
+  const name = document.getElementById('mName').value.trim();
+  const cal = parseFloat(document.getElementById('mCal').value)||0;
+  if (!name || !cal) { toast('Name and calories required'); return; }
+  addItem(document.getElementById('mMeal').value, {
+    name, cal, protein: parseFloat(document.getElementById('mProt').value)||0,
+    carbs: parseFloat(document.getElementById('mCarb').value)||0,
+    fat: parseFloat(document.getElementById('mFat').value)||0, kosher: ''
+  });
+  ['mName','mCal','mProt','mCarb','mFat'].forEach(id => document.getElementById(id).value='');
+  toast('Added'); goPage('today');
+}
+
+// ── ADD FOOD TABS ─────────────────────────────────────────────────────────────
+function setAddTab(t) {
+  ['barcode','search','manual','ai'].forEach(id => {
+    document.getElementById('addTab-'+id).style.display = id===t ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab-row .tab').forEach((b,i) => b.classList.toggle('active', ['barcode','search','manual','ai'][i]===t));
+  if (t !== 'barcode') stopScan();
+}
+
+// ── HISTORY ───────────────────────────────────────────────────────────────────
+function getLast7() {
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const key = d.toISOString().slice(0,10);
+    const log = ls('kt_'+key, {Breakfast:[],Lunch:[],Dinner:[],Snack:[]});
+    let cal=0,p=0,c=0,f=0;
+    MEALS.forEach(m=>(log[m]||[]).forEach(it=>{cal+=it.cal;p+=it.protein;c+=it.carbs;f+=it.fat;}));
+    days.push({label:['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()],cal:Math.round(cal),p:Math.round(p),c:Math.round(c),f:Math.round(f)});
+  }
+  return days;
+}
+
+function renderHistory() {
+  const days = getLast7();
+  const logged = days.filter(d=>d.cal>0);
+  const avg = logged.length ? Math.round(logged.reduce((s,d)=>s+d.cal,0)/logged.length) : 0;
+  const hit = logged.filter(d=>d.cal<=settings.goal).length;
+  document.getElementById('weekStats').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${avg||'—'}</div><div class="stat-lbl">avg kcal</div></div>
+    <div class="stat-card"><div class="stat-num">${logged.length}</div><div class="stat-lbl">days logged</div></div>
+    <div class="stat-card"><div class="stat-num">${logged.length?hit+'/'+logged.length:'—'}</div><div class="stat-lbl">goal hit</div></div>`;
+  const maxCal = Math.max(...days.map(d=>d.cal), settings.goal, 1);
+  document.getElementById('weekBars').innerHTML = days.map(d => {
+    const pct = Math.round(d.cal/maxCal*100);
+    const col = d.cal===0?'var(--border)':d.cal>settings.goal?'#E24B4A':'#1D9E75';
+    return `<div class="week-row">
+      <span class="week-lbl">${d.label}</span>
+      <div class="week-bar-wrap"><div class="week-bar-inner" style="width:${pct}%;background:${col}"></div></div>
+      <span class="week-cal">${d.cal||'—'}</span>
+    </div>`;
+  }).join('');
+  const mg = settings.macroGoals;
+  const avgP = logged.length?Math.round(logged.reduce((s,d)=>s+d.p,0)/logged.length):0;
+  const avgC = logged.length?Math.round(logged.reduce((s,d)=>s+d.c,0)/logged.length):0;
+  const avgF = logged.length?Math.round(logged.reduce((s,d)=>s+d.f,0)/logged.length):0;
+  document.getElementById('weekMacros').innerHTML = `
+    <div class="macro-card"><div class="macro-num">${avgP}g</div><div class="macro-lbl">Protein avg</div><div class="macro-bar"><div class="macro-bar-fill" style="width:${Math.min(100,Math.round(avgP/mg.p*100))}%;background:#1D9E75"></div></div></div>
+    <div class="macro-card"><div class="macro-num">${avgC}g</div><div class="macro-lbl">Carbs avg</div><div class="macro-bar"><div class="macro-bar-fill" style="width:${Math.min(100,Math.round(avgC/mg.c*100))}%;background:#378ADD"></div></div></div>
+    <div class="macro-card"><div class="macro-num">${avgF}g</div><div class="macro-lbl">Fat avg</div><div class="macro-bar"><div class="macro-bar-fill" style="width:${Math.min(100,Math.round(avgF/mg.f*100))}%;background:#BA7517"></div></div></div>`;
+}
+
+// ── WEIGHT ────────────────────────────────────────────────────────────────────
+function logWeight() {
+  const val = parseFloat(document.getElementById('wVal').value);
+  const date = document.getElementById('wDate').value;
+  if (!val || !date) return;
+  weightLog = weightLog.filter(e=>e.date!==date);
+  weightLog.push({date,val});
+  weightLog.sort((a,b)=>a.date.localeCompare(b.date));
+  ss('kt_weight', weightLog);
+  document.getElementById('wVal').value = '';
+  toast('Weight logged');
+  renderWeight();
+}
+
+function renderWeight() {
+  if (!weightLog.length) {
+    document.getElementById('wtStats').innerHTML = '<div class="stat-card" style="grid-column:1/-1"><div style="color:var(--text2);font-size:13px;padding:8px 0">No entries yet</div></div>';
+    document.getElementById('wtLog').innerHTML = '';
+    return;
+  }
+  const first = weightLog[0].val, last = weightLog[weightLog.length-1].val;
+  const lost = first - last;
+  document.getElementById('wtStats').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${last.toFixed(1)}</div><div class="stat-lbl">current (lbs)</div></div>
+    <div class="stat-card"><div class="stat-num">${first.toFixed(1)}</div><div class="stat-lbl">starting (lbs)</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:${lost>=0?'#1D9E75':'#E24B4A'}">${lost>=0?'-':'+'}${Math.abs(lost).toFixed(1)}</div><div class="stat-lbl">lbs ${lost>=0?'lost':'gained'}</div></div>`;
+
+  // mini sparkline chart
+  const canvas = document.getElementById('wtChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 360, H = 120;
+  canvas.width = W * 2; canvas.height = H * 2; canvas.style.height = H + 'px';
+  ctx.scale(2,2);
+  const vals = weightLog.map(e=>e.val);
+  const minV = Math.min(...vals) - 1, maxV = Math.max(...vals) + 1;
+  const xs = weightLog.map((_,i) => 12 + i*(W-24)/(Math.max(weightLog.length-1,1)));
+  const ys = vals.map(v => H - 16 - (v-minV)/(maxV-minV) * (H-28));
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = '#1D9E75'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+  ctx.beginPath(); xs.forEach((x,i) => i===0?ctx.moveTo(x,ys[i]):ctx.lineTo(x,ys[i])); ctx.stroke();
+  ctx.fillStyle = 'rgba(29,158,117,0.15)';
+  ctx.beginPath(); xs.forEach((x,i) => i===0?ctx.moveTo(x,ys[i]):ctx.lineTo(x,ys[i]));
+  ctx.lineTo(xs[xs.length-1],H); ctx.lineTo(xs[0],H); ctx.closePath(); ctx.fill();
+  xs.forEach((x,i) => { ctx.beginPath(); ctx.arc(x,ys[i],3,0,Math.PI*2); ctx.fillStyle='#1D9E75'; ctx.fill(); });
+
+  document.getElementById('wtLog').innerHTML = weightLog.slice().reverse().map(e=>`
+    <div class="wt-row">
+      <span class="wt-date">${new Date(e.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="wt-val">${e.val.toFixed(1)} lbs</span>
+        <button class="del-btn" onclick="delWeight('${e.date}')">×</button>
+      </div>
+    </div>`).join('');
+}
+
+function delWeight(date) {
+  weightLog = weightLog.filter(e=>e.date!==date);
+  ss('kt_weight',weightLog); renderWeight();
+}
+
+// ── MACRO CALC ────────────────────────────────────────────────────────────────
+function calcMacros() {
+  const age = parseInt(document.getElementById('cAge').value)||30;
+  const sex = document.getElementById('cSex').value;
+  const wLbs = parseFloat(document.getElementById('cWt').value)||185;
+  const hIn = parseFloat(document.getElementById('cHt').value)||70;
+  const act = parseFloat(document.getElementById('cAct').value);
+  const adj = parseInt(document.getElementById('cGoalSel').value);
+  const pRatio = parseFloat(document.getElementById('cProt').value);
+  const wKg = wLbs*0.453592, hCm = hIn*2.54;
+  const bmr = sex==='m' ? (10*wKg)+(6.25*hCm)-(5*age)+5 : (10*wKg)+(6.25*hCm)-(5*age)-161;
+  const tdee = Math.round(bmr*act), target = tdee+adj;
+  const protein = Math.round(wLbs*pRatio);
+  const fat = Math.round(target*0.27/9);
+  const carbs = Math.max(Math.round((target-(protein*4)-(fat*9))/4),0);
+  document.getElementById('oKcal').textContent = target;
+  document.getElementById('oProt').textContent = protein;
+  document.getElementById('oCarb').textContent = carbs;
+  document.getElementById('oFat').textContent = fat;
+  document.getElementById('calcNote').textContent = `BMR ${Math.round(bmr)} · TDEE ${tdee} · Target ${target} kcal/day`;
+  document.getElementById('calcOut').style.display = 'block';
+  settings.goal = target;
+  settings.macroGoals = {p:protein, c:carbs, f:fat};
+  document.getElementById('goalInput').value = target;
+  persist(); render();
+  toast('Targets applied');
+}
+
+function clearToday() {
+  if (!confirm('Clear all food logged today?')) return;
+  todayLog = {Breakfast:[],Lunch:[],Dinner:[],Snack:[]};
+  persist(); render(); toast('Today cleared');
+}
+
+// ── MEAL SUGGESTER ────────────────────────────────────────────────────────────
+let activeChips = new Set(['dairy','meat']);
+let selectedPastIngredients = new Set();
+let suggestAutoRan = false;
+let suggestMode = 'single'; // 'single' | 'fullday' | 'week'
+let prepStyle = new Set(['variety']);
+
+function setMode(m) {
+  suggestMode = m;
+  document.getElementById('sg-single-controls').style.display = m === 'single' ? 'block' : 'none';
+  document.getElementById('sg-fullday-controls').style.display = m === 'fullday' ? 'block' : 'none';
+  document.getElementById('sg-week-controls').style.display = m === 'week' ? 'block' : 'none';
+  ['single','fullday','week'].forEach(id => {
+    const btn = document.getElementById('mode-'+id);
+    btn.style.background = m === id ? 'var(--blue)' : 'var(--bg)';
+    btn.style.color = m === id ? '#fff' : 'var(--text2)';
+  });
+  document.getElementById('sg-results').innerHTML = '';
+  suggestAutoRan = false;
+  document.getElementById('sg-budget-bar').style.display = m === 'week' ? 'none' : 'block';
+  document.getElementById('sg-macro-rem').style.display = m === 'week' ? 'none' : 'grid';
+  renderSuggestBudget();
+}
+
+function togglePrepChip(el, val) {
+  prepStyle.clear();
+  prepStyle.add(val);
+  document.querySelectorAll('[id^="prep-"]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleChip(el, val) {
+  if (activeChips.has(val)) { activeChips.delete(val); el.classList.remove('active'); }
+  else { activeChips.add(val); el.classList.add('active'); }
+}
+
+function togglePastIng(el, val) {
+  if (selectedPastIngredients.has(val)) { selectedPastIngredients.delete(val); el.classList.remove('active'); }
+  else { selectedPastIngredients.add(val); el.classList.add('active'); }
+  syncIngredientInput();
+}
+
+function syncIngredientInput() {
+  const manual = document.getElementById('sg-ingredients').value.trim();
+  const fromPast = [...selectedPastIngredients].join(', ');
+  const combined = [fromPast, manual].filter(Boolean).join(', ');
+  document.getElementById('sg-ing-preview').textContent = combined ? 'Using: ' + combined : '';
+}
+
+function getPastIngredients() {
+  const names = new Map();
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0,10);
+    const log = ls('kt_' + key, {});
+    MEALS.forEach(m => (log[m]||[]).forEach(item => {
+      if (!item.name) return;
+      const words = item.name.toLowerCase()
+        .replace(/\d+(\.\d+)?(g|oz|ml|cup|tbsp|tsp|lb|kcal)?/gi,'')
+        .replace(/\b(with|and|or|the|a|an|of|in|on|grilled|baked|fried|steamed|roasted|fresh|organic|low|fat|non|free|plain|whole|sliced|cooked|raw|large|small|medium)\b/gi,'')
+        .split(/[\s,\/&+]+/).map(w=>w.trim()).filter(w=>w.length>2);
+      words.forEach(w => names.set(w, (names.get(w)||0)+1));
+    }));
+  }
+  return [...names.entries()].sort((a,b)=>b[1]-a[1]).slice(0,18).map(([n])=>n);
+}
+
+function renderSuggestBudget() {
+  const t = totals();
+  const eff = settings.goal + (settings.burned||0);
+  const mg = settings.macroGoals;
+  const calLeft = Math.max(0, Math.round(eff - t.cal));
+  const pLeft = Math.max(0, Math.round(mg.p - t.p));
+  const cLeft = Math.max(0, Math.round(mg.c - t.c));
+  const fLeft = Math.max(0, Math.round(mg.f - t.f));
+  const pct = Math.min(100, Math.round(t.cal / eff * 100));
+
+  document.getElementById('sg-cal-rem').textContent = calLeft + ' kcal left';
+  document.getElementById('sg-cal-bar').style.width = pct + '%';
+  document.getElementById('sg-cal-bar').style.background = pct > 90 ? '#E24B4A' : '#378ADD';
+  document.getElementById('sg-p-rem').textContent = pLeft + 'g';
+  document.getElementById('sg-c-rem').textContent = cLeft + 'g';
+  document.getElementById('sg-f-rem').textContent = fLeft + 'g';
+
+  // Show already-logged meals for full-day mode
+  if (suggestMode === 'fullday') {
+    const logged = MEALS.filter(m => (todayLog[m]||[]).length > 0);
+    const el = document.getElementById('sg-already-logged');
+    if (logged.length) {
+      el.innerHTML = logged.map(m => {
+        const cal = (todayLog[m]||[]).reduce((s,i)=>s+i.cal,0);
+        return `<span style="display:inline-block;margin-right:10px;margin-bottom:4px">✓ <strong>${m}</strong> (${Math.round(cal)} kcal)</span>`;
+      }).join('');
+    } else {
+      el.textContent = 'Nothing logged yet — a full day plan will be generated.';
+    }
+  }
+
+  // Past ingredient chips
+  const pastIngs = getPastIngredients();
+  const container = document.getElementById('sg-past-chips');
+  if (pastIngs.length) {
+    container.innerHTML = `<div style="font-size:11px;color:var(--text2);margin-bottom:5px">From your past meals — tap to include:</div>
+      <div class="suggest-filters" style="margin-bottom:4px">
+        ${pastIngs.map(ing=>`<button class="filter-chip${selectedPastIngredients.has(ing)?' active':''}" onclick="togglePastIng(this,'${ing}')">${ing}</button>`).join('')}
+      </div>`;
+  } else {
+    container.innerHTML = '<div style="font-size:11px;color:var(--text3);margin-bottom:8px">No past meal history yet — log some meals to see ingredient suggestions here.</div>';
+  }
+
+  if (!suggestAutoRan && document.getElementById('sg-results').innerHTML === '') {
+    suggestAutoRan = true;
+    getSuggestions();
+  }
+}
+
+async function getSuggestions() {
+  if (suggestMode === 'fullday') { await getFullDayPlan(); return; }
+  if (suggestMode === 'week') { await getWeekPlan(); return; }
+
+  const t = totals();
+  const eff = settings.goal + (settings.burned||0);
+  const mg = settings.macroGoals;
+  const calLeft = Math.max(0, Math.round(eff - t.cal));
+  const pLeft = Math.max(0, Math.round(mg.p - t.p));
+  const cLeft = Math.max(0, Math.round(mg.c - t.c));
+  const fLeft = Math.max(0, Math.round(mg.f - t.f));
+  const meal = document.getElementById('sg-meal').value;
+  const manualIngs = document.getElementById('sg-ingredients').value.trim();
+  const pastIngs = [...selectedPastIngredients].join(', ');
+  const allIngredients = [pastIngs, manualIngs].filter(Boolean).join(', ');
+  const prefs = [...activeChips].join(', ');
+  const count = calLeft > 600 ? 5 : calLeft > 300 ? 4 : 3;
+
+  const res = document.getElementById('sg-results');
+  res.innerHTML = `<div class="card" style="text-align:center;padding:28px 16px">
+    <div style="margin-bottom:8px"><span class="spinner"></span></div>
+    <div style="font-size:14px;color:var(--text2)">Finding ${count} balanced kosher meals…</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:4px">${calLeft} kcal · ${pLeft}g protein remaining</div>
+  </div>`;
+
+  const prompt = `You are a kosher nutrition and recipe expert. Suggest exactly ${count} balanced kosher meal ideas for ${meal}.
+
+Remaining nutritional budget for today:
+- Calories: ${calLeft} kcal
+- Protein: ${pLeft}g
+- Carbs: ${cLeft}g
+- Fat: ${fLeft}g
+
+Dietary preferences: ${prefs || 'any'}
+${allIngredients ? `Prioritize using these ingredients: ${allIngredients}` : ''}
+
+Rules:
+- All meals MUST be strictly kosher — no pork, no shellfish, no mixing meat and dairy
+- Each meal must stay at or under ${calLeft} kcal
+- Vary options across different protein sources, cooking styles, cuisines
+- "pareve only": no meat or dairy
+- "quick": total prep + cook under 20 minutes
+- "vegetarian": no meat or fish
+- "high protein": target at least ${Math.round(pLeft*0.6)}g protein
+- Provide 5–8 ingredients with quantities and 4–6 detailed cooking steps with times/temps
+
+Return ONLY a valid JSON array with exactly ${count} items, no markdown:
+[{"name":"...","description":"...","mealType":"${meal}","kosherType":"dairy|meat|pareve","prepTime":"X min","cal":number,"protein":number,"carbs":number,"fat":number,"usesYourIngredients":["..."],"ingredients":[{"name":"...","qty":"..."}],"steps":["..."]}]`;
+
+  try {
+    const resp = await fetch('/api/chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-6', max_tokens:4000,
+        system:'Kosher nutrition and recipe expert. Return ONLY valid JSON arrays, no markdown, no extra text.',
+        messages:[{role:'user',content:prompt}]})
+    });
+    const data = await resp.json();
+    const raw = data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+    renderSuggestions(JSON.parse(raw));
+  } catch(e) {
+    document.getElementById('sg-results').innerHTML = `<div class="card"><p style="color:var(--text2);font-size:13px">Could not generate suggestions — check your connection.</p><button class="btn btn-blue btn-full" style="margin-top:10px" onclick="getSuggestions()">Retry</button></div>`;
+  }
+}
+
+async function getFullDayPlan() {
+  const t = totals();
+  const eff = settings.goal + (settings.burned||0);
+  const mg = settings.macroGoals;
+  const calLeft = Math.max(0, Math.round(eff - t.cal));
+  const pLeft = Math.max(0, Math.round(mg.p - t.p));
+  const cLeft = Math.max(0, Math.round(mg.c - t.c));
+  const fLeft = Math.max(0, Math.round(mg.f - t.f));
+  const manualIngs = document.getElementById('sg-ingredients').value.trim();
+  const pastIngs = [...selectedPastIngredients].join(', ');
+  const allIngredients = [pastIngs, manualIngs].filter(Boolean).join(', ');
+  const prefs = [...activeChips].join(', ');
+
+  // Figure out which meals are already logged
+  const alreadyLogged = MEALS.filter(m => (todayLog[m]||[]).length > 0);
+  const needsMeals = MEALS.filter(m => !(todayLog[m]||[]).length);
+  const includeSnack = calLeft > 400; // only suggest snack if enough budget
+
+  const mealsToGenerate = needsMeals.filter(m => m !== 'Snack' || includeSnack);
+
+  if (!mealsToGenerate.length) {
+    document.getElementById('sg-results').innerHTML = `<div class="card" style="text-align:center;padding:20px"><div style="font-size:14px;color:var(--text2)">All meals are already logged for today!</div></div>`;
+    return;
+  }
+
+  const res = document.getElementById('sg-results');
+  res.innerHTML = `<div class="card" style="text-align:center;padding:28px 16px">
+    <div style="margin-bottom:8px"><span class="spinner"></span></div>
+    <div style="font-size:14px;color:var(--text2)">Building your full day kosher meal plan…</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:4px">Generating ${mealsToGenerate.join(', ')}</div>
+  </div>`;
+
+  const alreadyDesc = alreadyLogged.length
+    ? `Already logged today: ${alreadyLogged.map(m=>{
+        const cal=(todayLog[m]||[]).reduce((s,i)=>s+i.cal,0);
+        const items=(todayLog[m]||[]).map(i=>i.name).join(', ');
+        return `${m} (${Math.round(cal)} kcal: ${items})`;
+      }).join('; ')}.`
+    : 'Nothing logged yet today.';
+
+  const prompt = `You are a kosher nutrition and recipe expert. Create a complete kosher meal plan for the remaining meals today.
+
+${alreadyDesc}
+Meals still needed: ${mealsToGenerate.join(', ')}
+${!needsMeals.includes('Snack') && includeSnack ? '' : includeSnack ? 'Include a snack since there is enough calorie budget.' : 'Do NOT include a snack — not enough calorie budget.'}
+
+Total remaining budget to distribute across all meals:
+- Calories: ${calLeft} kcal total
+- Protein: ${pLeft}g total
+- Carbs: ${cLeft}g total
+- Fat: ${fLeft}g total
+
+Dietary preferences: ${prefs || 'any'}
+${allIngredients ? `Prioritize these ingredients where possible: ${allIngredients}` : ''}
+
+Rules:
+- All meals MUST be strictly kosher — no pork, shellfish, or meat+dairy combinations
+- The sum of all meal calories must not exceed ${calLeft} kcal total
+- Distribute macros intelligently — e.g. higher protein at breakfast and dinner, lighter snack
+- Keep meals varied — different proteins, cuisines, cooking methods
+- "pareve only": no meat or dairy in any meal
+- "vegetarian": no meat or fish
+- "high protein": maximize protein across the day plan
+- Each meal: 4–7 ingredients with quantities, 3–5 clear cooking steps
+
+Return ONLY a valid JSON array, one object per meal, no markdown:
+[{"name":"...","description":"...","mealType":"Breakfast|Lunch|Dinner|Snack","kosherType":"dairy|meat|pareve","prepTime":"X min","cal":number,"protein":number,"carbs":number,"fat":number,"usesYourIngredients":["..."],"ingredients":[{"name":"...","qty":"..."}],"steps":["..."]}]
+
+Generate exactly one meal for each of: ${mealsToGenerate.join(', ')}`;
+
+  try {
+    const resp = await fetch('/api/chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-6', max_tokens:5000,
+        system:'Kosher nutrition and recipe expert. Return ONLY valid JSON arrays, no markdown, no extra text.',
+        messages:[{role:'user',content:prompt}]})
+    });
+    const data = await resp.json();
+    const raw = data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+    const meals = JSON.parse(raw);
+    renderFullDayPlan(meals, alreadyLogged);
+  } catch(e) {
+    document.getElementById('sg-results').innerHTML = `<div class="card"><p style="color:var(--text2);font-size:13px">Could not generate plan — check your connection.</p><button class="btn btn-blue btn-full" style="margin-top:10px" onclick="getSuggestions()">Retry</button></div>`;
+  }
+}
+
+function renderFullDayPlan(meals, alreadyLogged) {
+  const res = document.getElementById('sg-results');
+  const totalCal = meals.reduce((s,m)=>s+m.cal,0);
+  const totalProt = meals.reduce((s,m)=>s+m.protein,0);
+  const totalCarb = meals.reduce((s,m)=>s+m.carbs,0);
+  const totalFat = meals.reduce((s,m)=>s+m.fat,0);
+
+  res.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-size:13px;font-weight:600;color:var(--text)">Your full day plan</span>
+      <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="getSuggestions()">Refresh</button>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-row" style="margin-bottom:8px"><span class="card-title">Plan totals</span><span class="card-sub">${meals.length} meals</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center">
+        <div><div style="font-size:16px;font-weight:700;color:var(--text)">${Math.round(totalCal)}</div><div style="font-size:10px;color:var(--text2)">kcal</div></div>
+        <div><div style="font-size:16px;font-weight:700;color:#1D9E75">${Math.round(totalProt)}g</div><div style="font-size:10px;color:var(--text2)">protein</div></div>
+        <div><div style="font-size:16px;font-weight:700;color:#378ADD">${Math.round(totalCarb)}g</div><div style="font-size:10px;color:var(--text2)">carbs</div></div>
+        <div><div style="font-size:16px;font-weight:700;color:#BA7517">${Math.round(totalFat)}g</div><div style="font-size:10px;color:var(--text2)">fat</div></div>
+      </div>
+      <button class="btn btn-green btn-full" style="margin-top:12px" onclick="addAllMeals()">Add all meals to today's log</button>
+    </div>`;
+
+  meals.forEach((meal, idx) => {
+    const kosherColor = meal.kosherType==='dairy'?'#378ADD':meal.kosherType==='meat'?'#E24B4A':'#1D9E75';
+    const kosherBg = meal.kosherType==='dairy'?'var(--blue-light)':meal.kosherType==='meat'?'var(--red-light)':'var(--green-light)';
+    const matchedIngs = (meal.usesYourIngredients||[]).filter(Boolean);
+    const el = document.createElement('div');
+    el.className = 'meal-suggest-card';
+    el.innerHTML = `
+      <div class="meal-suggest-header">
+        <div style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">${meal.mealType}</div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+          <div class="meal-suggest-name">${meal.name}</div>
+          <span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${kosherBg};color:${kosherColor};font-weight:600;flex-shrink:0;margin-left:8px">${meal.kosherType}</span>
+        </div>
+        <div class="meal-suggest-desc">${meal.description}</div>
+        ${matchedIngs.length?`<div style="font-size:11px;color:var(--green);margin-bottom:6px">Uses your ingredients: ${matchedIngs.join(', ')}</div>`:''}
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
+          <span style="font-size:11px;color:var(--text2)">⏱ ${meal.prepTime}</span>
+        </div>
+        <div class="meal-suggest-macros">
+          <div class="msm-item"><div class="msm-num">${Math.round(meal.cal)}</div><div class="msm-lbl">kcal</div></div>
+          <div class="msm-item"><div class="msm-num" style="color:#1D9E75">${Math.round(meal.protein)}g</div><div class="msm-lbl">protein</div></div>
+          <div class="msm-item"><div class="msm-num" style="color:#378ADD">${Math.round(meal.carbs)}g</div><div class="msm-lbl">carbs</div></div>
+          <div class="msm-item"><div class="msm-num" style="color:#BA7517">${Math.round(meal.fat)}g</div><div class="msm-lbl">fat</div></div>
+        </div>
+      </div>
+      <div class="suggest-toggle" onclick="toggleRecipe('fd${idx}')">
+        <span class="suggest-toggle-lbl">View ingredients & recipe</span>
+        <span class="suggest-toggle-arrow" id="arrow-fd${idx}">▼</span>
+      </div>
+      <div class="meal-suggest-body" id="recipe-fd${idx}">
+        <div class="recipe-section-title">Ingredients</div>
+        ${(meal.ingredients||[]).map(ing=>`<div class="ingredient-item"><span class="ing-name">${ing.name}</span><span class="ing-qty">${ing.qty}</span></div>`).join('')}
+        <div class="recipe-section-title">Instructions</div>
+        ${(meal.steps||[]).map((step,i)=>`<div class="step-item"><div class="step-num">${i+1}</div><div>${step}</div></div>`).join('')}
+        <div class="suggest-actions">
+          <button class="btn btn-green" style="flex:1" onclick="addSuggestedMeal('fd${idx}')">Add this meal</button>
+        </div>
+      </div>`;
+    res.appendChild(el);
+  });
+  res._meals = meals;
+  res._mealMap = Object.fromEntries(meals.map((m,i)=>['fd'+i, m]));
+}
+
+function addAllMeals() {
+  const res = document.getElementById('sg-results');
+  const meals = res._meals;
+  if (!meals) return;
+  meals.forEach(meal => {
+    addItem(meal.mealType, {
+      name: meal.name,
+      cal: Math.round(meal.cal),
+      protein: Math.round(meal.protein*10)/10,
+      carbs: Math.round(meal.carbs*10)/10,
+      fat: Math.round(meal.fat*10)/10,
+      kosher: meal.kosherType
+    });
+  });
+  toast(`Added ${meals.length} meals to today's log`);
+  goPage('today');
+}
+
+// ── WEEK PLAN ─────────────────────────────────────────────────────────────────
+async function getWeekPlan() {
+  const manualIngs = document.getElementById('sg-ingredients').value.trim();
+  const pastIngs = [...selectedPastIngredients].join(', ');
+  const allIngredients = [pastIngs, manualIngs].filter(Boolean).join(', ');
+  const prefs = [...activeChips].join(', ');
+  const isBatch = prepStyle.has('batch');
+  const startDay = parseInt(document.getElementById('sg-week-start').value);
+  const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const days = Array.from({length:7},(_,i)=>dayNames[(startDay+i)%7]);
+  const goal = settings.goal;
+  const mg = settings.macroGoals;
+
+  const res = document.getElementById('sg-results');
+  res.innerHTML = `<div class="card" style="text-align:center;padding:32px 16px">
+    <div style="margin-bottom:10px"><span class="spinner"></span></div>
+    <div style="font-size:14px;color:var(--text2)">Building your 7-day kosher meal plan…</div>
+    <div style="font-size:12px;color:var(--text3);margin-top:6px">This takes a moment — generating meals + grocery list</div>
+  </div>`;
+
+  const prompt = `You are a kosher nutrition and recipe expert. Create a complete 7-day kosher meal prep plan.
+
+Daily nutrition targets:
+- Calories: ${goal} kcal/day
+- Protein: ${mg.p}g/day
+- Carbs: ${mg.c}g/day
+- Fat: ${mg.f}g/day
+
+Days: ${days.join(', ')}
+Meal prep style: ${isBatch ? 'Batch cooking — repeat some meals across days to make prep efficient. Use 2-3 base proteins/grains that appear in multiple meals.' : 'Variety — different meals each day for maximum variety.'}
+Dietary preferences: ${prefs || 'any'}
+${allIngredients ? `Prioritize these ingredients: ${allIngredients}` : ''}
+
+Strict kosher rules:
+- No pork, no shellfish, no mixing meat and dairy in the same meal
+- Friday dinner and Saturday can be Shabbat-appropriate (can be more elaborate)
+- "pareve only": no meat or dairy
+- "vegetarian": no meat or fish
+
+Each day must have: Breakfast, Lunch, Dinner, and one Snack (if calories allow — snack ~150-250 kcal).
+Keep each day's total calories within 50 kcal of the ${goal} target.
+For each meal provide a name, short description, kosher type, calories, protein, carbs, fat, prep time, and a list of ingredients with quantities.
+No need for cooking steps in the week plan — keep it compact.
+
+Also provide a consolidated grocery list organized by category (Produce, Proteins, Dairy, Grains & Pantry, etc.) with combined quantities across the whole week.
+
+Return ONLY valid JSON, no markdown:
+{
+  "days": [
+    {
+      "day": "Sunday",
+      "meals": [
+        {
+          "mealType": "Breakfast|Lunch|Dinner|Snack",
+          "name": "...",
+          "description": "...",
+          "kosherType": "dairy|meat|pareve",
+          "prepTime": "X min",
+          "cal": number,
+          "protein": number,
+          "carbs": number,
+          "fat": number,
+          "ingredients": [{"name":"...","qty":"..."}]
+        }
+      ]
+    }
+  ],
+  "groceryList": [
+    {
+      "category": "Produce",
+      "items": [{"name":"...","qty":"...","checked":false}]
+    }
+  ],
+  "mealPrepTips": ["Tip 1 for efficient prep", "Tip 2"]
+}`;
+
+  try {
+    const resp = await fetch('/api/chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-6', max_tokens:8000,
+        system:'Kosher nutrition and meal prep expert. Return ONLY valid JSON, no markdown, no backticks, no extra text.',
+        messages:[{role:'user',content:prompt}]})
+    });
+    const data = await resp.json();
+    const raw = data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+    const plan = JSON.parse(raw);
+    renderWeekPlan(plan);
+    ss('kt_weekplan', plan);
+  } catch(e) {
+    res.innerHTML = `<div class="card"><p style="color:var(--text2);font-size:13px">Could not generate week plan — check your connection.</p><button class="btn btn-blue btn-full" style="margin-top:10px" onclick="getSuggestions()">Retry</button></div>`;
+  }
+}
+
+function renderWeekPlan(plan) {
+  const res = document.getElementById('sg-results');
+  const weekTotal = plan.days.reduce((s,d)=>s+d.meals.reduce((ms,m)=>ms+m.cal,0),0);
+  const avgCal = Math.round(weekTotal/plan.days.length);
+
+  res.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-size:13px;font-weight:600;color:var(--text)">7-day meal plan</span>
+      <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="getSuggestions()">Regenerate</button>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-row" style="margin-bottom:10px"><span class="card-title">Week overview</span><span class="card-sub">avg ${avgCal} kcal/day</span></div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:10px">
+        ${plan.days.map(d=>{
+          const cal=d.meals.reduce((s,m)=>s+m.cal,0);
+          const pct=Math.min(100,Math.round(cal/settings.goal*100));
+          const col=Math.abs(cal-settings.goal)<100?'#1D9E75':cal>settings.goal?'#E24B4A':'#378ADD';
+          return`<div style="text-align:center">
+            <div style="font-size:9px;color:var(--text2);margin-bottom:3px">${d.day.slice(0,2)}</div>
+            <div style="height:40px;background:var(--border);border-radius:3px;overflow:hidden;display:flex;align-items:flex-end">
+              <div style="width:100%;height:${pct}%;background:${col};border-radius:3px"></div>
+            </div>
+            <div style="font-size:9px;color:var(--text2);margin-top:2px">${Math.round(cal)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      ${plan.mealPrepTips && plan.mealPrepTips.length ? `
+        <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.4px">Prep tips</div>
+        ${plan.mealPrepTips.map(t=>`<div style="font-size:12px;color:var(--text);padding:3px 0;padding-left:12px;position:relative"><span style="position:absolute;left:0;color:var(--green)">•</span>${t}</div>`).join('')}` : ''}
+    </div>`;
+
+  // Day-by-day cards
+  plan.days.forEach((day, di) => {
+    const dayCal = day.meals.reduce((s,m)=>s+m.cal,0);
+    const dayProt = day.meals.reduce((s,m)=>s+m.protein,0);
+    const el = document.createElement('div');
+    el.className = 'week-plan-day';
+    const mealTypes = ['Breakfast','Lunch','Dinner','Snack'];
+    const sortedMeals = [...day.meals].sort((a,b)=>mealTypes.indexOf(a.mealType)-mealTypes.indexOf(b.mealType));
+    el.innerHTML = `
+      <div class="week-plan-day-header" onclick="toggleWeekDay(${di})">
+        <div>
+          <div class="week-plan-day-name">${day.day}</div>
+          <div class="week-plan-day-cal">${Math.round(dayCal)} kcal · ${Math.round(dayProt)}g protein · ${day.meals.length} meals</div>
+        </div>
+        <span id="wk-arrow-${di}" style="font-size:12px;color:var(--text3);transition:transform 0.2s">▼</span>
+      </div>
+      <div class="week-plan-day-body" id="wk-day-${di}">
+        ${sortedMeals.map((meal,mi)=>{
+          const kColor=meal.kosherType==='dairy'?'#378ADD':meal.kosherType==='meat'?'#E24B4A':'#1D9E75';
+          const kBg=meal.kosherType==='dairy'?'var(--blue-light)':meal.kosherType==='meat'?'var(--red-light)':'var(--green-light)';
+          return`<div class="week-plan-meal">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div style="flex:1">
+                <div class="week-plan-meal-type">${meal.mealType} · ⏱ ${meal.prepTime}</div>
+                <div class="week-plan-meal-name">${meal.name}</div>
+                <div class="week-plan-meal-macros">${Math.round(meal.cal)} kcal · P ${Math.round(meal.protein)}g · C ${Math.round(meal.carbs)}g · F ${Math.round(meal.fat)}g</div>
+              </div>
+              <span style="font-size:10px;padding:2px 7px;border-radius:10px;background:${kBg};color:${kColor};font-weight:600;flex-shrink:0;margin-left:8px">${meal.kosherType}</span>
+            </div>
+            <div style="margin-top:6px">
+              <div style="font-size:11px;color:var(--text2);cursor:pointer" onclick="toggleIngList('wk-ing-${di}-${mi}',this)">▶ Ingredients</div>
+              <div id="wk-ing-${di}-${mi}" style="display:none;margin-top:4px">
+                ${(meal.ingredients||[]).map(ing=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:0.5px solid var(--border)"><span style="color:var(--text)">${ing.name}</span><span style="color:var(--text2)">${ing.qty}</span></div>`).join('')}
+              </div>
+            </div>
+            <button class="btn btn-green" style="margin-top:8px;padding:5px 12px;font-size:12px" onclick="logWeekMeal(${di},${mi})">Log this meal today</button>
+          </div>`;
+        }).join('')}
+      </div>`;
+    res.appendChild(el);
+  });
+
+  // Grocery list card
+  if (plan.groceryList && plan.groceryList.length) {
+    const grocEl = document.createElement('div');
+    grocEl.className = 'card';
+    grocEl.style.marginTop = '8px';
+    const checked = ls('kt_grocery_checked', {});
+    grocEl.innerHTML = `
+      <div class="card-row" style="margin-bottom:4px">
+        <span class="card-title">Grocery list</span>
+        <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="clearGroceryChecks()">Clear checks</button>
+      </div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Tap items to check off as you shop</div>
+      ${plan.groceryList.map((cat,ci)=>`
+        <div class="grocery-section">
+          <div class="grocery-category">${cat.category}</div>
+          ${(cat.items||[]).map((item,ii)=>{
+            const key=`${ci}-${ii}`;
+            const isChecked=!!checked[key];
+            return`<div class="grocery-item" id="groc-${key}">
+              <div class="grocery-check${isChecked?' checked':''}" onclick="toggleGrocery('${key}',${ci},${ii})" id="groc-check-${key}">${isChecked?'✓':''}</div>
+              <span class="grocery-ing${isChecked?' checked-text':''}" id="groc-ing-${key}">${item.name}</span>
+              <span class="grocery-qty">${item.qty}</span>
+            </div>`;
+          }).join('')}
+        </div>`).join('')}`;
+    res.appendChild(grocEl);
+  }
+
+  res._weekPlan = plan;
+}
+
+function toggleWeekDay(di) {
+  const body = document.getElementById('wk-day-'+di);
+  const arrow = document.getElementById('wk-arrow-'+di);
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  arrow.style.transform = isOpen ? '' : 'rotate(180deg)';
+}
+
+function toggleIngList(id, lbl) {
+  const el = document.getElementById(id);
+  const open = el.style.display !== 'none';
+  el.style.display = open ? 'none' : 'block';
+  lbl.textContent = (open ? '▶' : '▼') + ' Ingredients';
+}
+
+function logWeekMeal(di, mi) {
+  const plan = document.getElementById('sg-results')._weekPlan;
+  if (!plan) return;
+  const mealTypes = ['Breakfast','Lunch','Dinner','Snack'];
+  const meal = [...plan.days[di].meals].sort((a,b)=>mealTypes.indexOf(a.mealType)-mealTypes.indexOf(b.mealType))[mi];
+  addItem(meal.mealType, {
+    name: meal.name,
+    cal: Math.round(meal.cal),
+    protein: Math.round(meal.protein*10)/10,
+    carbs: Math.round(meal.carbs*10)/10,
+    fat: Math.round(meal.fat*10)/10,
+    kosher: meal.kosherType
+  });
+  toast('Added ' + meal.name + ' to ' + meal.mealType);
+  goPage('today');
+}
+
+function toggleGrocery(key, ci, ii) {
+  const checked = ls('kt_grocery_checked', {});
+  const isNowChecked = !checked[key];
+  if (isNowChecked) checked[key] = true; else delete checked[key];
+  ss('kt_grocery_checked', checked);
+  const checkEl = document.getElementById('groc-check-'+key);
+  const ingEl = document.getElementById('groc-ing-'+key);
+  checkEl.classList.toggle('checked', isNowChecked);
+  checkEl.textContent = isNowChecked ? '✓' : '';
+  ingEl.classList.toggle('checked-text', isNowChecked);
+}
+
+function clearGroceryChecks() {
+  ss('kt_grocery_checked', {});
+  document.querySelectorAll('.grocery-check').forEach(el => { el.classList.remove('checked'); el.textContent = ''; });
+  document.querySelectorAll('.grocery-ing').forEach(el => el.classList.remove('checked-text'));
+}
+
+function renderSuggestions(meals) {
+  const res = document.getElementById('sg-results');
+  res.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <span style="font-size:13px;font-weight:600;color:var(--text)">${meals.length} suggestions for you</span>
+    <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="getSuggestions()">Refresh</button>
+  </div>`;
+  meals.forEach((meal, idx) => {
+    const kosherColor = meal.kosherType==='dairy'?'#378ADD':meal.kosherType==='meat'?'#E24B4A':'#1D9E75';
+    const kosherBg = meal.kosherType==='dairy'?'var(--blue-light)':meal.kosherType==='meat'?'var(--red-light)':'var(--green-light)';
+    const matchedIngs = (meal.usesYourIngredients||[]).filter(Boolean);
+    const el = document.createElement('div');
+    el.className = 'meal-suggest-card';
+    el.innerHTML = `
+      <div class="meal-suggest-header">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+          <div class="meal-suggest-name">${meal.name}</div>
+          <span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${kosherBg};color:${kosherColor};font-weight:600;flex-shrink:0;margin-left:8px">${meal.kosherType}</span>
+        </div>
+        <div class="meal-suggest-desc">${meal.description}</div>
+        ${matchedIngs.length?`<div style="font-size:11px;color:var(--green);margin-bottom:6px">Uses your ingredients: ${matchedIngs.join(', ')}</div>`:''}
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
+          <span style="font-size:11px;color:var(--text2)">⏱ ${meal.prepTime}</span>
+          <span style="font-size:11px;color:var(--text3)">·</span>
+          <span style="font-size:11px;color:var(--text2)">${meal.mealType}</span>
+        </div>
+        <div class="meal-suggest-macros">
+          <div class="msm-item"><div class="msm-num">${Math.round(meal.cal)}</div><div class="msm-lbl">kcal</div></div>
+          <div class="msm-item"><div class="msm-num" style="color:#1D9E75">${Math.round(meal.protein)}g</div><div class="msm-lbl">protein</div></div>
+          <div class="msm-item"><div class="msm-num" style="color:#378ADD">${Math.round(meal.carbs)}g</div><div class="msm-lbl">carbs</div></div>
+          <div class="msm-item"><div class="msm-num" style="color:#BA7517">${Math.round(meal.fat)}g</div><div class="msm-lbl">fat</div></div>
+        </div>
+      </div>
+      <div class="suggest-toggle" onclick="toggleRecipe(${idx})">
+        <span class="suggest-toggle-lbl">View ingredients & recipe</span>
+        <span class="suggest-toggle-arrow" id="arrow-${idx}">▼</span>
+      </div>
+      <div class="meal-suggest-body" id="recipe-${idx}">
+        <div class="recipe-section-title">Ingredients</div>
+        ${(meal.ingredients||[]).map(ing=>`<div class="ingredient-item"><span class="ing-name">${ing.name}</span><span class="ing-qty">${ing.qty}</span></div>`).join('')}
+        <div class="recipe-section-title">Instructions</div>
+        ${(meal.steps||[]).map((step,i)=>`<div class="step-item"><div class="step-num">${i+1}</div><div>${step}</div></div>`).join('')}
+        <div class="suggest-actions">
+          <button class="btn btn-green" style="flex:1" onclick="addSuggestedMeal(${idx})">Add to today's log</button>
+        </div>
+      </div>`;
+    res.appendChild(el);
+  });
+  res._meals = meals;
+}
+
+function toggleRecipe(idx) {
+  const body = document.getElementById('recipe-'+idx);
+  const arrow = document.getElementById('arrow-'+idx);
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  arrow.classList.toggle('open', !isOpen);
+}
+
+function addSuggestedMeal(idx) {
+  const res = document.getElementById('sg-results');
+  const meals = res._meals;
+  const meal = typeof idx === 'string' && res._mealMap ? res._mealMap[idx] : meals[idx];
+  if (!meal) return;
+  addItem(meal.mealType, {
+    name: meal.name,
+    cal: Math.round(meal.cal),
+    protein: Math.round(meal.protein*10)/10,
+    carbs: Math.round(meal.carbs*10)/10,
+    fat: Math.round(meal.fat*10)/10,
+    kosher: meal.kosherType
+  });
+  toast('Added ' + meal.name);
+  goPage('today');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
